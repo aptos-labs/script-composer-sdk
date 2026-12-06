@@ -20,3 +20,6 @@ overrides:
   '@babel/core@<=7.29.0': '>=7.29.6'
   'brace-expansion@<1.1.18': '>=1.1.18'
   'brace-expansion@>=2.0.0 <2.1.4': '>=2.1.4'
+
+minimumReleaseAgeExclude:
+  - '@aptos-labs/*'
