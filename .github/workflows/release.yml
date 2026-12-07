@@ -8,14 +8,15 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   version-pr:
     name: Update Version Packages PR
     runs-on: ubuntu-latest
+    # Scoped per job rather than workflow-wide so a stage-publish job waiting on
+    # npm-publish environment approval does not block subsequent Version PR runs.
+    concurrency:
+      group: ${{ github.workflow }}-version-pr-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -24,7 +25,21 @@ jobs:
       has_unpublished: ${{ steps.unpublished.outputs.has_unpublished }}
       dist_tag: ${{ steps.unpublished.outputs.dist_tag }}
     steps:
+      - name: Check Aptos Labs Bot credentials
+        id: bot-auth-check
+        env:
+          APP_ID: ${{ vars.APTOS_LABS_BOT_APP_ID }}
+          PRIVATE_KEY: ${{ secrets.APTOS_LABS_BOT_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "${APP_ID}" ] && [ -n "${PRIVATE_KEY}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::APTOS_LABS_BOT_APP_PRIVATE_KEY is not configured for this repository; falling back to GITHUB_TOKEN for Version Packages PR management."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Authenticate as Aptos Labs Bot
+        if: steps.bot-auth-check.outputs.configured == 'true'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         id: authenticate
         with:
@@ -58,11 +73,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Only manages the "Version Packages" PR; actual builds and staged npm
+      # publishes are isolated in downstream jobs so write tokens and OIDC
+      # tokens are never held in the same job.
       - name: Create or Update Version Packages PR
         id: changesets
         uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
         env:
-          GITHUB_TOKEN: ${{ steps.authenticate.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.authenticate.outputs.token || github.token }}
 
       - name: Check whether SDK version is unpublished on npm
         id: unpublished
@@ -73,6 +91,9 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          # On push, only stage when packages/sdk/package.json actually changed
+          # (e.g. a Version Packages PR merged) so unrelated commits to main don't
+          # queue duplicate approvals while a release sits in staging.
           if [[ "$EVENT_NAME" == "push" && -n "$BEFORE_SHA" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
             if [ -z "$(git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" -- 'packages/sdk/package.json')" ]; then
               echo "packages/sdk/package.json did not change in this push; skipping publish check."
@@ -110,6 +131,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      pnpm_version: ${{ steps.tooling.outputs.pnpm_version }}
     steps:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,6 +143,13 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.x"
+
+      - name: Resolve workspace pnpm version
+        id: tooling
+        run: |
+          set -euo pipefail
+          pnpm_version="$(node -p 'const pm = require("./package.json").packageManager || ""; const m = pm.match(/^pnpm@([0-9]+\.[0-9]+\.[0-9]+)(?:\+.*)?$/); if (!m) process.exit(1); m[1]')"
+          echo "pnpm_version=${pnpm_version}" >> "$GITHUB_OUTPUT"
 
       - name: Install pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -161,9 +191,12 @@ jobs:
     needs: [version-pr, build]
     runs-on: ubuntu-latest
     environment: npm-publish
+    concurrency:
+      group: ${{ github.workflow }}-stage-publish-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: read
-      id-token: write
+      id-token: write # Required for npm OIDC trusted publishers + provenance
     steps:
       - name: Download packed tarball
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -174,7 +207,7 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
-          version: "12.21.0"
+          version: ${{ needs.build.outputs.pnpm_version }}
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -189,14 +222,49 @@ jobs:
           DIST_TAG: ${{ needs.version-pr.outputs.dist_tag }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          tarballs=(./pack/*.tgz)
-          if [ "${#tarballs[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly 1 tarball in ./pack, found ${#tarballs[@]}"
-            exit 1
-          fi
-          pnpm stage publish "${tarballs[0]}" \
-            --provenance \
-            --access public \
-            --tag "${DIST_TAG}" \
-            --no-git-checks
+          node <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const { spawnSync } = require("node:child_process");
+
+          const packDir = path.resolve("pack");
+          const tarballs = fs.readdirSync(packDir).filter((f) => f.endsWith(".tgz"));
+          if (tarballs.length !== 1) {
+            throw new Error(`Expected exactly 1 tarball in ./pack, found ${tarballs.length}`);
+          }
+
+          const tarballPath = `./pack/${tarballs[0]}`;
+          const distTag = process.env.DIST_TAG || "latest";
+          console.log(`Staging ${tarballPath} with dist-tag=${distTag}...`);
+
+          const result = spawnSync(
+            "pnpm",
+            [
+              "stage",
+              "publish",
+              tarballPath,
+              "--provenance",
+              "--access",
+              "public",
+              "--tag",
+              distTag,
+              "--no-git-checks",
+            ],
+            { encoding: "utf8" },
+          );
+          if (result.stdout) process.stdout.write(result.stdout);
+          if (result.stderr) process.stderr.write(result.stderr);
+          if (result.error) throw result.error;
+          if (result.status !== 0) {
+            const combined = `${result.stdout || ""}\n${result.stderr || ""}`;
+            const isRegistryConflict =
+              /\bERR_PNPM_FETCH_409\b|\bEPUBLISHCONFLICT\b|\bE409\b|\bHTTP\s+409\b|\b409\s+Conflict\b|status(?:\s+code)?\s+409\b|cannot publish over (?:the )?previously (?:published|staged) versions?\b|already staged\b/i.test(
+                combined,
+              );
+            if (isRegistryConflict) {
+              console.log(`Skipping ${tarballPath}: already staged on npm.`);
+              process.exit(0);
+            }
+            throw new Error(`pnpm stage publish failed for ${tarballPath} with exit code ${result.status}`);
+          }
+          EOF

@@ -142,9 +142,9 @@ This project uses [Changesets](https://github.com/changesets/changesets). Change
 pnpm changeset
 ```
 
-Merging changesets to `main` creates or updates a version PR; merging that PR publishes the package through [`.github/workflows/release.yml`](.github/workflows/release.yml).
+Merging changesets to `main` creates or updates a version PR; merging that PR stages the package on npm via OIDC Trusted Publishing through [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
-Maintainers: configure the GitHub App (`APTOS_LABS_BOT_APP_ID`, `APTOS_LABS_BOT_APP_PRIVATE_KEY`) and npm Trusted Publisher for that workflow before the first automated release.
+Maintainers: before the first automated release, configure the `npm-publish` GitHub Environment and npm Trusted Publisher (with Staged Publishing enabled; finalize releases with 2FA via `pnpm stage approve`). Granting `APTOS_LABS_BOT_APP_PRIVATE_KEY` (with `APTOS_LABS_BOT_APP_ID`) is recommended so Version Packages PRs automatically trigger CI checks; when absent, the workflow falls back to `GITHUB_TOKEN`.
 
 ## Support and security
 
