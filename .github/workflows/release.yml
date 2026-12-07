@@ -25,21 +25,7 @@ jobs:
       has_unpublished: ${{ steps.unpublished.outputs.has_unpublished }}
       dist_tag: ${{ steps.unpublished.outputs.dist_tag }}
     steps:
-      - name: Check Aptos Labs Bot credentials
-        id: bot-auth-check
-        env:
-          APP_ID: ${{ vars.APTOS_LABS_BOT_APP_ID }}
-          PRIVATE_KEY: ${{ secrets.APTOS_LABS_BOT_APP_PRIVATE_KEY }}
-        run: |
-          if [ -n "${APP_ID}" ] && [ -n "${PRIVATE_KEY}" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::APTOS_LABS_BOT_APP_PRIVATE_KEY is not configured for this repository; falling back to GITHUB_TOKEN for Version Packages PR management."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Authenticate as Aptos Labs Bot
-        if: steps.bot-auth-check.outputs.configured == 'true'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         id: authenticate
         with:
@@ -80,7 +66,7 @@ jobs:
         id: changesets
         uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
         env:
-          GITHUB_TOKEN: ${{ steps.authenticate.outputs.token || github.token }}
+          GITHUB_TOKEN: ${{ steps.authenticate.outputs.token }}
 
       - name: Check whether SDK version is unpublished on npm
         id: unpublished
