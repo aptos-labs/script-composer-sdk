@@ -1,0 +1,8 @@
+# @aptos-labs/script-composer-sdk
+
+## 0.3.6
+
+### Patch Changes
+
+- bdc0375: Support `@aptos-labs/ts-sdk` v7 package exports and satisfy the updated Script Composer peer requirements.
+- d054879: Support `@aptos-labs/ts-sdk` v8 in peer dependencies.

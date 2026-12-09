@@ -14,6 +14,13 @@
 - Format test files with Prettier
 - Update example documentation and comments for clarity
 
+# 0.3.6
+
+- Support `@aptos-labs/ts-sdk` v7 package exports and satisfy the updated Script Composer peer requirements
+- Support `@aptos-labs/ts-sdk` v8 in peer dependencies
+- Bump `@aptos-labs/script-composer-pack` peer dependency to `^0.2.5` and `@aptos-labs/aptos-dynamic-transaction-composer` to `^0.1.8` to support newer Move bytecode headers
+- Require npm provenance in `publishConfig`
+
 # 0.3.3-beta.1
 
 - Update Node.js versions in CI workflow (changed from ["18.x", "20.x", "lts/*"] to ["20.x", "22.x", "lts/*"])
