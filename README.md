@@ -136,15 +136,17 @@ The repository is a pnpm workspace. SDK source is in `packages/sdk`; runnable ap
 
 ## Releases
 
-This project uses [Changesets](https://github.com/changesets/changesets). Changes that affect the published SDK should include a changeset:
+This project uses [Changesets](https://github.com/changesets/changesets) for release notes and version bumps. Changes that affect the published SDK should include a changeset:
 
 ```bash
 pnpm changeset
 ```
 
-Merging changesets to `main` creates or updates a version PR; merging that PR stages the package on npm via OIDC Trusted Publishing through [`.github/workflows/release.yml`](.github/workflows/release.yml).
+To prepare a release, run `pnpm version-packages` to consume queued changesets into `packages/sdk/package.json` and changelogs, then merge the version bump PR to `main`.
 
-Maintainers: before the first automated release, configure the GitHub App (`APTOS_LABS_BOT_APP_ID`, `APTOS_LABS_BOT_APP_PRIVATE_KEY`), the `npm-publish` GitHub Environment, and npm Trusted Publisher (with Staged Publishing enabled; finalize releases with 2FA via `pnpm stage approve`).
+Publishing is handled by [`.github/workflows/publish.yml`](.github/workflows/publish.yml) on GitHub Release publication (`vX.Y.Z`) or manual `workflow_dispatch` on `main` (or a `vX.Y.Z` tag). It builds, tests, packs, and stages the package on npm via OIDC Trusted Publishing (`id-token: write`, `environment: npm-publish`, `pnpm stage publish --provenance --access public`) with no static npm tokens.
+
+Maintainers: before the first automated release, configure the `npm-publish` GitHub Environment and npm Trusted Publisher (repo `aptos-labs/script-composer-sdk`, workflow `publish.yml`, environment `npm-publish`, with Staged Publishing enabled; finalize releases with 2FA via `pnpm stage approve`).
 
 ## Support and security
 

@@ -1,6 +1,6 @@
 {
   "name": "@aptos-labs/script-composer-sdk",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "Compose multiple Aptos Move calls into a single transaction",
   "repository": {
     "type": "git",
