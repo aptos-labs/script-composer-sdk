@@ -1,6 +1,10 @@
 # @aptos-labs/script-composer-sdk
 
-## 0.3.6
+## 0.4.0
+
+### Minor Changes
+
+- Breaking: require `@aptos-labs/ts-sdk` `^8.0.2` in `peerDependencies` (drops support for `<8.0.2`).
 
 ### Patch Changes
 

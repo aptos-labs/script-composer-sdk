@@ -1,6 +1,6 @@
 {
   "name": "@aptos-labs/script-composer-sdk",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "Compose multiple Aptos Move calls into a single transaction",
   "repository": {
     "type": "git",
@@ -59,7 +59,7 @@
   "peerDependencies": {
     "@aptos-labs/aptos-dynamic-transaction-composer": "^0.1.8",
     "@aptos-labs/script-composer-pack": "^0.2.5",
-    "@aptos-labs/ts-sdk": "^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0",
+    "@aptos-labs/ts-sdk": "^8.0.2",
     "buffer": "^6.0.3"
   },
   "devDependencies": {

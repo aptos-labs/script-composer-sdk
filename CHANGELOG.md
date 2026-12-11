@@ -14,10 +14,10 @@
 - Format test files with Prettier
 - Update example documentation and comments for clarity
 
-# 0.3.6
+# 0.4.0
 
+- **Breaking**: Require `@aptos-labs/ts-sdk` `^8.0.2` in `peerDependencies` (drops support for `<8.0.2`)
 - Support `@aptos-labs/ts-sdk` v7 package exports and satisfy the updated Script Composer peer requirements
-- Support `@aptos-labs/ts-sdk` v8 in peer dependencies
 - Bump `@aptos-labs/script-composer-pack` peer dependency to `^0.2.5` and `@aptos-labs/aptos-dynamic-transaction-composer` to `^0.1.8` to support newer Move bytecode headers
 - Require npm provenance in `publishConfig`
 
