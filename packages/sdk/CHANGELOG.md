@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- Breaking: require `@aptos-labs/ts-sdk` `^8.0.0` in `peerDependencies` (drops support for `<8.0.0`).
+- Breaking: require `@aptos-labs/ts-sdk` `^8.0.2` in `peerDependencies` (drops support for `<8.0.2`).
 
 ### Patch Changes
 

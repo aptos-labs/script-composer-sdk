@@ -17,7 +17,7 @@ A transaction normally invokes one entry function. Script Composer lets an appli
 pnpm add @aptos-labs/script-composer-sdk @aptos-labs/ts-sdk @aptos-labs/script-composer-pack
 ```
 
-The SDK requires `@aptos-labs/ts-sdk` `^8.0.0`. Use Node.js 22 or a current LTS release for this repository and its examples.
+The SDK requires `@aptos-labs/ts-sdk` `^8.0.2`. Use Node.js 22 or a current LTS release for this repository and its examples.
 
 Browser applications also need the `buffer` peer dependency and a global polyfill before initializing the SDK:
 

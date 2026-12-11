@@ -10,7 +10,7 @@ For full documentation, examples, and contribution information, see the [Script 
 pnpm add @aptos-labs/script-composer-sdk @aptos-labs/ts-sdk @aptos-labs/script-composer-pack
 ```
 
-The package requires `@aptos-labs/ts-sdk` `^8.0.0`.
+The package requires `@aptos-labs/ts-sdk` `^8.0.2`.
 
 Browser applications also require the `buffer` peer dependency and a global `Buffer` polyfill before initializing the SDK. See the repository README for details.
 
